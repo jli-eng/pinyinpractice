@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼音认读游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8EC5FC',
+                        secondary: '#E0C3FC',
+                        accent: '#A1C4FD',
+                        light: '#F8F9FA',
+                        dark: '#6B7280'
+                    },
+                    fontFamily: {
+                        cute: ['"Comic Sans MS"', '"Marker Felt"', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .bg-gradient-cute {
+                background: linear-gradient(135deg, #8EC5FC 0%, #E0C3FC 100%);
+            }
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .btn-hover {
+                transition: all 0.3s ease;
+            }
+            .btn-hover:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            }
+            .card-float {
+                animation: float 3s ease-in-out infinite;
+            }
+            .floating {
+                position: absolute;
+                pointer-events: none;
+                transition: all 8s linear;
+                opacity: 0.5;
+            }
+            @keyframes float {
+                0% { transform: translateY(0px); }
+                50% { transform: translateY(-10px); }
+                100% { transform: translateY(0px); }
+            }
+            .bounce-in {
+                animation: bounceIn 0.5s ease forwards;
+            }
+            @keyframes bounceIn {
+                0% { transform: scale(0.8); opacity: 0; }
+                70% { transform: scale(1.1); }
+                100% { transform: scale(1); opacity: 1; }
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen font-cute flex flex-col items-center justify-between p-4 md:p-8 relative overflow-hidden bg-gradient-cute">
+    <!-- 拼音浮标背景容器 -->
+    <div id="pinyin-float-container" class="fixed inset-0 z-0"></div>
+    
+    <!-- 页面标题 -->
+    <header class="w-full text-center mb-6 md:mb-10 relative z-10">
+        <h1 class="text-[clamp(1.8rem,5vw,3rem)] font-bold text-purple-600 text-shadow">
+            <i class="fa fa-book mr-2"></i>拼音认读游戏
+        </h1>
+        <p class="text-gray-500 mt-2 text-[clamp(1rem,2vw,1.2rem)]">认识拼音，快乐学习！</p>
+    </header>
+    
+    <!-- 主游戏区域 -->
+    <main class="flex-grow w-full max-w-md flex flex-col items-center justify-center relative z-10">
+        <!-- 拼音卡片 -->
+        <div class="w-full bg-white/90 backdrop-blur-sm rounded-3xl shadow-lg p-8 md:p-12 card-float mb-8 flex flex-col items-center justify-center">
+            <div id="pinyin-display" class="text-[clamp(2.5rem,8vw,4rem)] font-bold text-center text-purple-700 min-h-[120px] flex items-center justify-center">
+                准备开始
+            </div>
+            <div class="mt-2 text-sm text-gray-500">
+                <span id="progress-text">进度: 0/0</span>
+            </div>
+            <a href="http://yinjie.hanyupinyin.cn/?s=p%C3%AC" target="_blank" rel="noopener noreferrer" class="mt-4 text-blue-500 hover:text-blue-700 flex items-center transition-colors">
+                <i class="fa fa-headphones mr-2"></i>
+                <span>查看正确读音</span>
+            </a>
+        </div>
+        
+        <!-- 控制按钮 -->
+        <div class="flex flex-col sm:flex-row gap-4 w-full">
+            <button id="start-btn" class="flex-1 bg-gradient-to-r from-green-400 to-blue-400 text-white font-bold py-4 px-6 rounded-full shadow-md btn-hover flex items-center justify-center">
+                <i class="fa fa-play mr-2"></i>
+                <span>开始游戏</span>
+            </button>
+            <button id="next-btn" class="flex-1 bg-gradient-to-r from-purple-400 to-pink-400 text-white font-bold py-4 px-6 rounded-full shadow-md btn-hover flex items-center justify-center" disabled>
+                <i class="fa fa-arrow-right mr-2"></i>
+                <span>下一个</span>
+            </button>
+            <button id="restart-btn" class="flex-1 bg-gradient-to-r from-yellow-400 to-orange-400 text-white font-bold py-4 px-6 rounded-full shadow-md btn-hover flex items-center justify-center" disabled>
+                <i class="fa fa-refresh mr-2"></i>
+                <span>重新开始</span>
+            </button>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="w-full text-center mt-8 text-gray-400 text-sm relative z-10">
+        <p>快乐学习拼音，每天进步一点点！</p>
+    </footer>
+
+    <script>
+        // 完整拼音列表，包含所有要求的拼音
+        const pinyinList = [
+            "ér", "ěr", "èr", "bā", "bá", "bǎ", "bà", "bāi", "bái", "bǎi", "bài", "bān", "bǎn", "bàn", 
+            "bāng", "bǎng", "bàng", "bāo", "báo", "bǎo", "bào", "bēi", "běi", "bèi", "bēn", "bèn", "bēng", 
+            "běng", "bèng", "bī", "bǐ", "bì", "biān", "biǎn", "biàn", "biāo", "biǎo", "bié", "biě", "biè", 
+            "bīn", "bǐn", "bìn", "bīng", "bǐng", "bìng", "bō", "bó", "bǒ", "bò", "bú", "bǔ", "bù", "pā", 
+            "pá", "pà", "pāi", "pái", "pài", "pān", "pán", "pàn", "páng", "pàng", "pāo", "páo", "pǎo", "pào", 
+            "pēi", "péi", "pèi", "pēn", "pén", "pèn", "pēng", "péng", "pěng", "pèng", "pī", "pí", "pǐ", "pì", 
+            "piān", "pián", "piàn", "piāo", "piáo", "piào", "piē", "piě", "pīn", "pín", "pǐn", "pìn", "pīng", 
+            "píng", "pǐng", "pìng", "pō", "pó", "pǒ", "pò", "pū", "pú", "pǔ", "pù", "mā", "má", "mǎ", "mà", 
+            "mái", "mǎi", "mài", "mán", "mǎn", "màn", "máng", "mǎng", "màng", "māo", "máo", "mǎo", "mào", 
+            "méi", "měi", "mèi", "mēn", "mén", "měn", "mèn", "mēng", "méng", "měng", "mèng", "mī", "mí", "mǐ", 
+            "mì", "mián", "miǎn", "miàn", "miāo", "miáo", "miǎo", "miào", "miē", "miè", "mīn", "mín", "mǐn", 
+            "mìn", "mīng", "míng", "mǐng", "mìng", "mō", "mó", "mǒ", "mò", "mū", "mú", "mǔ", "mù", "fā", "fá", 
+            "fǎ", "fà", "fān", "fán", "fǎn", "fàn", "fāng", "fáng", "fǎng", "fàng", "fēi", "féi", "fěi", "fèi", 
+            "fēn", "fén", "fěn", "fèn", "fēng", "féng", "fěng", "fèng", "fó", "fǒu", "fū", "fú", "fǔ", "fù",
+            "dā", "dá", "dǎ", "dà", "dāi", "dǎi", "dài", "dān", "dǎn", "dàn", "dāng", "dǎng", "dàng", "dāo", 
+            "dǎo", "dào", "děi", "dēng", "děng", "dèng", "dī", "dí", "dǐ", "dì", "diān", "diǎn", "diàn", "diāo", 
+            "diǎo", "diào", "diē", "dié", "dīng", "dǐng", "dìng", "diū", "dōng", "dǒng", "dòng", "dōu", "dǒu", 
+            "dòu", "dū", "dú", "dǔ", "dù", "duān", "duàn", "duī", "duǐ", "duì", "dūn", "dǔn", "dùn", "duō", 
+            "duó", "duǒ", "duò", "tā", "tǎ", "tà", "tāi", "tái", "tài", "tān", "tán", "tǎn", "tàn", "tāng", 
+            "táng", "tǎng", "tàng", "tāo", "táo", "tǎo", "tào", "téng", "tī", "tí", "tǐ", "tì", "tiān", "tián", 
+            "tiǎn", "tiāo", "tiáo", "tiǎo", "tiào", "tiē", "tiě", "tiè", "tīng", "tíng", "tǐng", "tìng", "tōng", 
+            "tóng", "tǒng", "tòng", "tōu", "tóu", "tòu", "tū", "tú", "tǔ", "tù", "tuān", "tuán", "tuī", "tuí", 
+            "tuì", "tūn", "tún", "tuō", "tuó", "tuǒ", "tuò", "ná", "nǎ", "nà", "nǎi", "nài", "nán", "nàn", 
+            "náng", "nǎng", "nāo", "náo", "nǎo", "nào", "něi", "nèi", "nèn", "néng", "nī", "ní", "nǐ", "nì", 
+            "niān", "nián", "niǎn", "niàn", "niáng", "niàng", "niǎo", "niào", "niē", "niè", "nín", "níng", 
+            "nǐng", "nìng", "niū", "niú", "niǔ", "niù", "nóng", "nòng", "nǚ", "nú", "nǔ", "nù", "nuǎn", "nüè", 
+            "nuō", "nuó", "nuò", "lā", "lá", "lǎ", "là", "lái", "lài", "lán", "lǎn", "làn", "láng", "lǎng", 
+            "làng", "lāo", "láo", "lǎo", "lào", "léi", "lěi", "lèi", "léng", "lěng", "lèng", "lí", "lǐ", "lì", 
+            "liǎ", "lián", "liǎn", "liàn", "liáng", "liǎng", "liàng", "liāo", "liáo", "liǎo", "liào", "liě", 
+            "liè", "lín", "lǐn", "līng", "líng", "lǐng", "lìng", "liū", "liú", "liǔ", "liù", "lóng", "lǒng", 
+            "lòng", "lóu", "lòu", "lú", "lǔ", "lù", "luán", "luàn", "lǘ", "lǚ", "lǜ", "lüě", "lüè", "lún", 
+            "lùn", "luō", "luó", "luǒ", "luò", "gá", "gǎ", "gà", "gāi", "gǎi", "gài", "gān", "gǎn", "gàn", 
+            "gāng", "gǎng", "gàng", "gāo", "gǎo", "gào", "gē", "gé", "gè", "gěi", "gēn", "gěn", "gèn", "gēng", 
+            "géng", "gěng", "gèng", "gōng", "gǒng", "gòng", "gōu", "gǒu", "gòu", "gū", "gǔ", "gù", "guā", 
+            "guǎ", "guà", "guāi", "guǎi", "guài", "guān", "guǎn", "guàn", "guāng", "guǎng", "guàng", "guī", 
+            "guǐ", "guì", "gǔn", "gùn", "guō", "guó", "guǒ", "guò", "kā", "kǎ", "kāi", "kǎi", "kān", "kǎn", 
+            "kàn", "kāng", "káng", "kàng", "kǎo", "kào", "kē", "kě", "kè", "kěn", "kēng", "kōng", "kǒng", 
+            "kòng", "kōu", "kǒu", "kòu", "kū", "kǔ", "kù", "kuā", "kuǎ", "kuà", "kuài", "kuān", "kuǎn", 
+            "kuāng", "kuǎng", "kuàng", "kuī", "kuí", "kuǐ", "kuì", "kūn", "kǔn", "kùn", "kuò", "hā", "há", 
+            "hái", "hǎi", "hài", "hān", "hán", "hǎn", "hàn", "hāng", "háng", "hàng", "hāo", "háo", "hǎo", 
+            "hào", "hē", "hé", "hè", "hēi", "hèi", "hěn", "hèn", "hēng", "héng", "hōng", "hóng", "hǒng", 
+            "hòng", "hōu", "hóu", "hǒu", "hòu", "hú", "hǔ", "hù", "huā", "huá", "huà", "huái", "huài", 
+            "huān", "huán", "huǎn", "huàn", "huāng", "huáng", "huǎng", "huàng", "huī", "huí", "huǐ", "huì", 
+            "hūn", "hǔn", "hùn", "huó", "huǒ", "huò", "jī", "jí", "jǐ", "jì", "jiā", "jiá", "jiǎ", "jià", 
+            "jiān", "jiǎn", "jiàn", "jiāng", "jiǎng", "jiàng", "jiāo", "jiǎo", "jiào", "jiē", "jié", "jiě", 
+            "jiè", "jīn", "jǐn", "jìn", "jīng", "jǐng", "jìng", "jiǒng", "jiū", "jiǔ", "jiù", "jū", "jú", 
+            "jǔ", "jù", "juān", "juǎn", "juàn", "juē", "jué", "juè", "jūn", "jùn", "qī", "qí", "qǐ", "qì", 
+            "qiā", "qiǎ", "qià", "qiān", "qián", "qiǎn", "qiàn", "qiāng", "qiáng", "qiǎng", "qiàng", "qiāo", 
+            "qiáo", "qiǎo", "qiào", "qiē", "qié", "qiě", "qiè", "qīn", "qín", "qǐn", "qìn", "qīng", "qíng", 
+            "qǐng", "qìng", "qióng", "qiū", "qiú", "qū", "qú", "qǔ", "qù", "quān", "quán", "quàn", "quē", 
+            "qué", "què", "qūn", "qún", "xī", "xí", "xǐ", "xì", "xiā", "xiá", "xià", "xiān", "xián", "xiǎn", 
+            "xiàn", "xiāng", "xiǎng", "xiàng", "xiāo", "xiǎo", "xiào", "xiē", "xié", "xiě", "xiè", "xīn", 
+            "xín", "xìn", "xīng", "xíng", "xǐng", "xìng", "xiōng", "xióng", "xiū", "xiǔ", "xiù", "xū", "xú", 
+            "xǔ", "xù", "xuān", "xuán", "xuǎn", "xuàn", "xuē", "xué", "xuě", "xuè", "xūn", "xún", "xùn", 
+            "zhā", "zhá", "zhà", "zhāi", "zhái", "zhǎi", "zhài", "zhān", "zhǎn", "zhàn", "zhāng", "zhǎng", 
+            "zhàng", "zhāo", "zhǎo", "zhào", "zhē", "zhé", "zhě", "zhè", "zhèi", "zhēn", "zhěn", "zhèn", 
+            "zhēng", "zhěng", "zhèng", "zhī", "zhí", "zhǐ", "zhì", "zhōng", "zhǒng", "zhòng", "zhōu", "zhóu", 
+            "zhǒu", "zhòu", "zhū", "zhú", "zhǔ", "zhù", "zhuā", "zhuǎ", "zhuà", "zhuài", "zhuān", "zhuǎn", 
+            "zhuàn", "zhuāng", "zhuàng", "zhuī", "zhuì", "zhūn", "zhǔn", "zhùn", "zhuō", "zhuó", "chā", "chá", 
+            "chà", "chāi", "chái", "chān", "chán", "chǎn", "chàn", "chāng", "cháng", "chǎng", "chàng", "chāo", 
+            "cháo", "chǎo", "chē", "chě", "chè", "chēn", "chén", "chèn", "chēng", "chéng", "chěng", "chèng", 
+            "chī", "chí", "chǐ", "chì", "chōng", "chóng", "chǒng", "chòng", "chōu", "chóu", "chǒu", "chòu", 
+            "chū", "chú", "chǔ", "chù", "chuāi", "chuǎi", "chuài", "chuān", "chuán", "chuǎn", "chuàn", 
+            "chuāng", "chuáng", "chuǎng", "chuàng", "chuī", "chuí", "chūn", "chún", "chǔn", "chuō", "chuò", 
+            "shā", "shá", "shǎ", "shà", "shāi", "shài", "shān", "shǎn", "shàn", "shāng", "shǎng", "shàng", 
+            "shāo", "sháo", "shǎo", "shào", "shē", "shé", "shě", "shè", "shéi", "shēn", "shén", "shěn", "shèn", 
+            "shēng", "shéng", "shěng", "shèng", "shī", "shí", "shǐ", "shì", "shōu", "shóu", "shǒu", "shòu", 
+            "shū", "shú", "shǔ", "shù", "shuā", "shuǎ", "shuāi", "shuǎi", "shuài", "shuān", "shuàn", "shuāng", 
+            "shuǎng", "shuàng", "shuí", "shuǐ", "shuì", "shùn", "shuō", "shuò", "rán", "rǎn", "rāng", "ráng", 
+            "rǎng", "ràng", "ráo", "rǎo", "rào", "rě", "rè", "rén", "rěn", "rèn", "rēng", "rì", "róng", "róng", 
+            "ròu", "rú", "rǔ", "rù", "ruǎn", "ruǐ", "ruì", "rùn", "ruò", "zā", "zá", "zǎ", "zāi", "zǎi", "zài", 
+            "zān", "zán", "zǎn", "zàn", "zāng", "zàng", "zāo", "záo", "zǎo", "zào", "zé", "zè", "zěn", "zēng", 
+            "zèng", "zī", "zǐ", "zì", "zōng", "zǒng", "zōu", "zǒu", "zū", "zú", "zǔ", "zuàn", "zuǐ", "zuì", 
+            "zūn", "zǔn", "zùn", "zuō", "zuó", "zuǒ", "zuò", "cā", "cāi", "cái", "cǎi", "cài", "cān", "cán", 
+            "cǎn", "càn", "cāng", "cáng", "cāo", "cáo", "cǎo", "cè", "cēn", "cén", "cēng", "céng", "cī", "cí", 
+            "cǐ", "cì", "cōng", "cóng", "còu", "cū", "cù", "cuān", "cuán", "cuǎn", "cuàn", "cuī", "cuǐ", "cuì", 
+            "cūn", "cún", "cùn", "cuō", "cuò", "sā", "sǎ", "sà", "sāi", "sài", "sān", "sǎn", "sàn", "sāng", 
+            "sǎng", "sàng", "sāo", "sǎo", "sào", "sè", "sēn", "sēng", "sī", "sǐ", "sì", "sōng", "sóng", "sǒng", 
+            "sòng", "sōu", "sǒu", "sū", "sú", "sù", "suān", "suàn", "suī", "suí", "suǐ", "suì", "sūn", "sǔn", 
+            "suō", "suǒ", "yā", "yá", "yǎ", "yà", "yān", "yán", "yǎn", "yàn", "yāng", "yáng", "yǎng", "yàng", 
+            "yāo", "yáo", "yǎo", "yào", "yē", "yé", "yě", "yè", "yī", "yí", "yǐ", "yì", "yīn", "yín", "yǐn", 
+            "yìn", "yīng", "yíng", "yǐng", "yìng", "yōng", "yǒng", "yòng", "yōu", "yóu", "yǒu", "yòu", "yū", 
+            "yú", "yǔ", "yù", "yuān", "yuán", "yuǎn", "yuàn", "yuē", "yuè", "yūn", "yún", "yǔn", "yùn", "wā", 
+            "wá", "wǎ", "wà", "wāi", "wài", "wān", "wán", "wǎn", "wàn", "wāng", "wáng", "wǎng", "wàng", "wēi", 
+            "wéi", "wěi", "wèi", "wēn", "wén", "wěn", "wèn", "wēng", "wō", "wǒ", "wò", "wū", "wú", "wǔ", "wù"
+        ];
+        
+        // 创建拼音浮标背景
+        function createPinyinFloats() {
+            const container = document.getElementById('pinyin-float-container');
+            const floatCount = window.innerWidth < 768 ? 15 : 30; // 根据屏幕大小调整数量
+            
+            // 清除现有浮标
+            container.innerHTML = '';
+            
+            // 生成新浮标
+            for (let i = 0; i < floatCount; i++) {
+                const float = document.createElement('div');
+                const pinyin = pinyinList[Math.floor(Math.random() * pinyinList.length)];
+                const size = Math.random() * 24 + 12; // 12px到36px
+                const color = getRandomColor();
+                
+                // 随机初始位置
+                const startX = Math.random() * 100;
+                const startY = Math.random() * 100;
+                
+                // 设置样式
+                float.textContent = pinyin;
+                float.className = 'floating font-cute';
+                float.style.left = `${startX}%`;
+                float.style.top = `${startY}%`;
+                float.style.fontSize = `${size}px`;
+                float.style.color = color;
+                float.style.transform = `rotate(${Math.random() * 40 - 20}deg)`; // 轻微旋转
+                
+                container.appendChild(float);
+                
+                // 动画效果 - 缓慢移动
+                animateFloat(float);
+            }
+        }
+        
+        // 生成随机柔和颜色
+        function getRandomColor() {
+            const colors = [
+                'rgba(142, 197, 252, 0.7)', // primary
+                'rgba(224, 195, 252, 0.7)', // secondary
+                'rgba(161, 196, 253, 0.7)', // accent
+                'rgba(139, 92, 246, 0.7)',  // purple
+                'rgba(59, 130, 246, 0.7)',  // blue
+                'rgba(16, 185, 129, 0.7)'   // green
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        // 动画效果 - 让浮标移动
+        function animateFloat(float) {
+            // 随机方向和速度
+            const duration = Math.random() * 30 + 30; // 30-60秒
+            const endX = Math.random() * 100;
+            const endY = Math.random() * 100;
+            
+            // 设置动画
+            setTimeout(() => {
+                float.style.left = `${endX}%`;
+                float.style.top = `${endY}%`;
+            }, 100);
+            
+            // 动画结束后重新开始
+            setTimeout(() => {
+                animateFloat(float);
+            }, duration * 1000);
+        }
+        
+        // 获取DOM元素
+        const pinyinDisplay = document.getElementById('pinyin-display');
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const audioLink = document.querySelector('a');
+        const progressText = document.getElementById('progress-text');
+        
+        // 游戏状态
+        let isPlaying = false;
+        let usedIndices = [];
+        let remainingPinyin = [];
+        
+        // 初始化游戏
+        function initGame() {
+            usedIndices = [];
+            // 创建拼音列表的副本，用于跟踪剩余未显示的拼音
+            remainingPinyin = [...pinyinList];
+            updateProgress();
+        }
+        
+        // 随机获取一个拼音
+        function getRandomPinyin() {
+            // 如果所有拼音都用过了，重置剩余拼音列表
+            if (remainingPinyin.length === 0) {
+                remainingPinyin = [...pinyinList];
+            }
+            
+            // 从剩余拼音中随机选择一个
+            const randomIndex = Math.floor(Math.random() * remainingPinyin.length);
+            const selectedPinyin = remainingPinyin[randomIndex];
+            
+            // 从剩余列表中移除已选择的拼音
+            remainingPinyin.splice(randomIndex, 1);
+            
+            // 添加到已使用列表
+            usedIndices.push(selectedPinyin);
+            
+            updateProgress();
+            return selectedPinyin;
+        }
+        
+        // 更新进度显示
+        function updateProgress() {
+            const total = pinyinList.length;
+            const used = usedIndices.length;
+            progressText.textContent = `进度: ${used}/${total}`;
+        }
+        
+        // 显示拼音并更新发音链接
+        function displayPinyin(pinyin) {
+            // 添加动画效果
+            pinyinDisplay.style.opacity = "0";
+            setTimeout(() => {
+                pinyinDisplay.textContent = pinyin;
+                pinyinDisplay.classList.add('bounce-in');
+                // 更新发音链接
+                const encodedPinyin = encodeURIComponent(pinyin);
+                audioLink.href = `http://yinjie.hanyupinyin.cn/?s=${encodedPinyin}`;
+                pinyinDisplay.style.opacity = "1";
+                
+                // 移除动画类，以便下次可以重新触发
+                setTimeout(() => {
+                    pinyinDisplay.classList.remove('bounce-in');
+                }, 500);
+            }, 300);
+        }
+        
+        // 开始游戏
+        startBtn.addEventListener('click', () => {
+            initGame();
+            isPlaying = true;
+            
+            // 更新按钮状态
+            startBtn.disabled = true;
+            startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            startBtn.classList.remove('btn-hover');
+            
+            nextBtn.disabled = false;
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextBtn.classList.add('btn-hover');
+            
+            restartBtn.disabled = false;
+            restartBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            restartBtn.classList.add('btn-hover');
+            
+            const firstPinyin = getRandomPinyin();
+            displayPinyin(firstPinyin);
+        });
+        
+        // 下一个拼音
+        nextBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                const nextPinyin = getRandomPinyin();
+                displayPinyin(nextPinyin);
+            }
+        });
+        
+        // 重新开始游戏
+        restartBtn.addEventListener('click', () => {
+            // 显示重新开始的提示动画
+            pinyinDisplay.textContent = "重新开始";
+            pinyinDisplay.classList.add('bounce-in');
+            
+            setTimeout(() => {
+                pinyinDisplay.classList.remove('bounce-in');
+                initGame();
+                const firstPinyin = getRandomPinyin();
+                displayPinyin(firstPinyin);
+            }, 500);
+        });
+        
+        // 初始化页面
+        window.addEventListener('load', () => {
+            pinyinDisplay.style.transition = "opacity 0.3s ease";
+            createPinyinFloats();
+            updateProgress(); // 初始化进度显示
+            
+            // 窗口大小改变时重新生成浮标
+            window.addEventListener('resize', () => {
+                createPinyinFloats();
+            });
+        });
+    </script>
+</body>
+</html>
